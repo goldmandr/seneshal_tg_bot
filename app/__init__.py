@@ -1,0 +1,2 @@
+"""Seneshal Telegram Bot Application."""
+

@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+  # Telegram Bot
+  bot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: seneshal_bot
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - MODE=${MODE:-mvp}
+      - POSTGRES_HOST=postgres
+    volumes:
+      - ./assets:/app/assets:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - seneshal_network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # PostgreSQL Database (for prod mode)
+  postgres:
+    image: postgres:15-alpine
+    container_name: seneshal_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-seneshal}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-seneshal_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-seneshal_bot}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-seneshal} -d ${POSTGRES_DB:-seneshal_bot}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - seneshal_network
+    ports:
+      - "5432:5432"  # Remove in production
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  seneshal_network:
+    driver: bridge
+

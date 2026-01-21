@@ -1,0 +1,22 @@
+# MVP mode - bot only, no database
+version: '3.8'
+
+services:
+  bot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: seneshal_bot_mvp
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - MODE=mvp
+    volumes:
+      - ./assets:/app/assets:ro
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
